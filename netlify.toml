@@ -1,0 +1,10 @@
+[build]
+  publish = "."
+
+[[edge_functions]]
+  path = "/api/completions"
+  function = "completions"
+
+[[edge_functions]]
+  path = "/api/plans"
+  function = "plans"

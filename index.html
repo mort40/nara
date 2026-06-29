@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Nara Gemini Client</title>
+  
+  <!-- PWA Setup -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="theme-color" content="#090d16">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <!-- Google Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- PrismJS syntax highlighting -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+  
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body class="dark-theme">
+
+  <!-- Main Shell Layout -->
+  <div class="app-container">
+    
+    <!-- Collapsible Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-wrapper">
+          <svg class="logo-svg" viewBox="0 0 512 512" width="28" height="28">
+            <defs>
+              <linearGradient id="logoGradSmall" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c084fc" />
+                <stop offset="50%" stop-color="#60a5fa" />
+                <stop offset="100%" stop-color="#4ade80" />
+              </linearGradient>
+            </defs>
+            <path d="M 256,151 Q 256,256 361,256 Q 256,256 256,361 Q 256,256 151,256 Q 256,256 256,151 Z" fill="url(#logoGradSmall)" />
+          </svg>
+          <span class="logo-text">Nara<span class="logo-accent">Gemini</span></span>
+        </div>
+        
+        <!-- Workspace navigation tabs -->
+        <div class="sidebar-nav" id="sidebarNav">
+          <button class="nav-item active" id="viewChatsBtn" title="Chat Workspace">
+            <span class="material-symbols-outlined">chat</span>
+            <span>Chats</span>
+          </button>
+          <button class="nav-item" id="viewAgentsBtn" title="Multi-Agent Room">
+            <span class="material-symbols-outlined">groups</span>
+            <span>Agent Room</span>
+          </button>
+          <button class="nav-item" id="viewToolsBtn" title="Web Toolkits">
+            <span class="material-symbols-outlined">build</span>
+            <span>Toolkits</span>
+          </button>
+          <button class="nav-item" id="viewAboutBtn" title="About Creator">
+            <span class="material-symbols-outlined">person</span>
+            <span>About Creator</span>
+          </button>
+        </div>
+
+        <button class="new-chat-btn" id="newChatBtn" title="New Chat">
+          <span class="material-symbols-outlined">add</span>
+          <span>New chat</span>
+        </button>
+      </div>
+
+      <!-- Chat Thread List -->
+      <div class="sidebar-body">
+        <div class="section-title">Recent Chats</div>
+        <div class="chat-list" id="chatList">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <button class="footer-btn" id="installBtn" style="display: none;">
+          <span class="material-symbols-outlined">download</span>
+          <span>Install App</span>
+        </button>
+        <button class="footer-btn" id="guideBtn">
+          <span class="material-symbols-outlined">menu_book</span>
+          <span>User Guide</span>
+        </button>
+        <button class="footer-btn" id="settingsBtn">
+          <span class="material-symbols-outlined">settings</span>
+          <span>Settings</span>
+        </button>
+        <div class="api-status">
+          <span class="status-indicator online" id="statusIndicator"></span>
+          <span class="status-text" id="statusText">Nara Router API connected</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Overlay for mobile sidebar -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Main Workspace -->
+    <main class="main-workspace">
+      
+      <!-- Top Action Bar -->
+      <header class="top-bar">
+        <div class="left-actions">
+          <button class="icon-btn" id="menuToggle" aria-label="Toggle Menu">
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+          <div class="model-badge">
+            <span class="material-symbols-outlined font-size-18">smart_toy</span>
+            <span id="activeModelLabel">mimo-v2.5-free</span>
+          </div>
+          <!-- Chat Persona Selector -->
+          <div class="persona-badge" style="display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:18px; padding: 4px 12px; font-size:12.5px; font-weight:500; color:var(--text-secondary);">
+            <span class="material-symbols-outlined font-size-18" style="color:var(--color-primary);">face</span>
+            <select id="chatPersonaSelect" style="background:transparent; border:none; color:inherit; font-size:inherit; font-family:inherit; outline:none; cursor:pointer;">
+              <option value="default" selected>Standard Assistant</option>
+              <option value="dev">DevPro (Developer) 💻</option>
+              <option value="therapist">Dr.Feelgood (Therapist) 🩺</option>
+              <option value="analyst">MetricMatrix (Analyst) 📊</option>
+              <option value="scribe">InkWell (Scribe) ✍️</option>
+              <option value="philosopher">Socrates (Philosopher) ⚖️</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="right-actions" style="display:flex; align-items:center; gap:8px;">
+          <!-- Export Chat Dropdown -->
+          <div class="export-dropdown" style="position:relative;">
+            <button class="icon-btn" id="exportChatBtn" title="Export Chat Transcript" style="display:none;">
+              <span class="material-symbols-outlined">download</span>
+            </button>
+            <div class="export-menu" id="exportMenu" style="display:none; position:absolute; right:0; top:40px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; box-shadow:0 8px 16px rgba(0,0,0,0.3); padding:6px 0; min-width:140px; z-index:100;">
+              <button class="export-item-btn" id="exportTxtBtn" style="width:100%; text-align:left; background:transparent; border:none; padding:8px 16px; font-size:12.5px; color:var(--text-primary); cursor:pointer; display:flex; align-items:center; gap:8px;">
+                <span class="material-symbols-outlined" style="font-size:16px;">description</span> Export as TXT
+              </button>
+              <button class="export-item-btn" id="exportMdBtn" style="width:100%; text-align:left; background:transparent; border:none; padding:8px 16px; font-size:12.5px; color:var(--text-primary); cursor:pointer; display:flex; align-items:center; gap:8px;">
+                <span class="material-symbols-outlined" style="font-size:16px;">markdown</span> Export as MD
+              </button>
+              <button class="export-item-btn" id="exportPdfBtn" style="width:100%; text-align:left; background:transparent; border:none; padding:8px 16px; font-size:12.5px; color:var(--text-primary); cursor:pointer; display:flex; align-items:center; gap:8px;">
+                <span class="material-symbols-outlined" style="font-size:16px;">picture_as_pdf</span> Export as PDF
+              </button>
+            </div>
+          </div>
+          
+          <button class="icon-btn" id="quickSettingsBtn" title="Quick Settings">
+            <span class="material-symbols-outlined">tune</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace 1: Standard Chat (Active by default) -->
+      <div class="workspace-view active" id="chatWorkspace">
+        
+        <!-- PWA In-App Install Banner -->
+        <div class="install-banner" id="installBanner" style="display: none;">
+          <div class="banner-content">
+            <span class="material-symbols-outlined banner-icon">install_mobile</span>
+            <div class="banner-text">
+              <h4>Install Nara Gemini</h4>
+              <p>Add to your home screen for standalone mobile use and offline access.</p>
+            </div>
+          </div>
+          <div class="banner-actions">
+            <button class="btn btn-sm btn-primary" id="bannerInstallBtn">Install</button>
+            <button class="banner-close-btn" id="bannerDismissBtn">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Layout Area -->
+        <div class="chat-area" id="chatArea">
+          <!-- Empty State Screen -->
+          <div class="empty-state" id="emptyState">
+            <div class="welcome-section">
+              <h1 class="welcome-heading">Hello, <span id="welcomeUserName">Guest</span></h1>
+              <h2 class="welcome-subheading">How can I help you today?</h2>
+            </div>
+
+            <!-- Prompt Cards Grid -->
+            <div class="suggestion-grid">
+              <div class="suggestion-card" data-prompt="Draft a clean JS fetch function to send a POST request with headers.">
+                <div class="card-content">Draft a clean JS fetch function for API requests.</div>
+                <div class="card-icon"><span class="material-symbols-outlined">code</span></div>
+              </div>
+              <div class="suggestion-card" data-prompt="Explain the difference between reasoning models and standard LLMs.">
+                <div class="card-content">Explain reasoning models vs standard models.</div>
+                <div class="card-icon"><span class="material-symbols-outlined">psychology</span></div>
+              </div>
+              <div class="suggestion-card" data-prompt="Write a modern CSS grid layout stylesheet that is mobile-friendly and beautiful.">
+                <div class="card-content">Create a modern mobile-first CSS grid template.</div>
+                <div class="card-icon"><span class="material-symbols-outlined">palette</span></div>
+              </div>
+              <div class="suggestion-card" data-prompt="Help me write a concise email asking for project feedback.">
+                <div class="card-content">Help me write a professional feedback request email.</div>
+                <div class="card-icon"><span class="material-symbols-outlined">edit_note</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Message List -->
+          <div class="messages-list" id="messagesList" style="display: none;">
+            <!-- Populated dynamically by app.js -->
+          </div>
+          
+          <!-- Floating Scroll-to-Bottom Button -->
+          <button class="scroll-bottom-btn" id="scrollBottomBtn" style="display: none;" title="Scroll to Bottom">
+            <span class="material-symbols-outlined">arrow_downward</span>
+          </button>
+        </div>
+
+        <!-- Chat Bottom Input Bar -->
+        <footer class="chat-footer">
+          <div class="input-wrapper">
+            <div class="input-container">
+              <div class="attachment-preview" id="attachmentPreview" style="display: none;"></div>
+              <textarea id="chatInput" rows="1" placeholder="Ask Nara Gemini..."></textarea>
+              <div class="input-actions">
+                <button class="action-btn" id="attachBtn" title="Upload Files">
+                  <span class="material-symbols-outlined">attach_file</span>
+                </button>
+                <input type="file" id="chatFileInput" multiple style="display: none;">
+                <button class="action-btn" id="micBtn" title="Voice Input">
+                  <span class="material-symbols-outlined">mic</span>
+                </button>
+                <button class="send-btn" id="sendBtn" title="Send Message" disabled>
+                  <span class="material-symbols-outlined">arrow_upward</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="footer-disclaimer">
+            Nara Gemini may display inaccurate information, so double-check important responses.
+          </div>
+        </footer>
+      </div>
+
+      <!-- Workspace 2: Multi-Agent Room -->
+      <div class="workspace-view" id="agentsWorkspace" style="display: none;">
+        <div class="workspace-scroll-container">
+          
+          <!-- Setup Panel -->
+          <div class="setup-panel" id="agentSetupPanel">
+            <div class="welcome-section" style="margin-bottom: 24px;">
+              <h1 class="welcome-heading">Agent Discussion Chamber</h1>
+              <h2 class="welcome-subheading" style="font-size: 20px;">Assemble a team of AI experts to discuss, debate, and solve your questions.</h2>
+            </div>
+
+            <div class="setup-card">
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="agentCountSelect">Number of Agents</label>
+                  <select id="agentCountSelect">
+                    <option value="2">2 Agents</option>
+                    <option value="3" selected>3 Agents</option>
+                    <option value="4">4 Agents</option>
+                    <option value="5">5 Agents</option>
+                  </select>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="roundsSlider">Discussion Rounds (<span id="roundsValue">1</span>)</label>
+                  <input type="range" id="roundsSlider" min="1" max="3" step="1" value="1">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="discussionPrompt">Discussion Subject / Topic Prompt</label>
+                <textarea id="discussionPrompt" rows="3" placeholder="What should the agents discuss? E.g., 'Is coding with AI going to replace human developers in the next 10 years?'"></textarea>
+                <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+                  <button class="btn btn-secondary btn-sm" id="randomTopicBtn">
+                    <span class="material-symbols-outlined font-size-18">casino</span>
+                    <span>Random Subject</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Dynamic agent customizer rows -->
+              <div class="agents-grid" id="agentsCustomizerGrid">
+                <!-- Dynamically populated by app.js -->
+              </div>
+
+              <button class="btn btn-primary" id="startDiscussionBtn" style="margin-top:20px; width:100%; justify-content:center;">
+                <span class="material-symbols-outlined">play_arrow</span>
+                <span>Launch Discussion Loop</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Discussion Board -->
+          <div class="discussion-board" id="discussionBoard" style="display: none;">
+            <div class="board-header">
+              <div class="board-topic">
+                <span class="topic-label">DISCUSSION TOPIC:</span>
+                <h3 id="activeTopicHeading">Topic here...</h3>
+              </div>
+              <div class="board-controls">
+                <button class="icon-btn text-danger" id="stopDiscussionBtn" title="Stop Loop">
+                  <span class="material-symbols-outlined">stop</span>
+                </button>
+                <button class="btn btn-secondary btn-sm" id="closeDiscussionBtn">
+                  <span class="material-symbols-outlined font-size-18">close</span>
+                  <span>Exit Room</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Streaming Board Log -->
+            <div class="discussion-log" id="discussionLog">
+              <!-- Streaming agent comments injected here -->
+            </div>
+
+            <!-- final answer summary block -->
+            <div class="scribe-container" id="scribeContainer" style="display: none;">
+              <div class="scribe-header">
+                <span class="material-symbols-outlined">assignment</span>
+                <span>Final Consolidated Summary</span>
+              </div>
+              <div class="scribe-body" id="scribeSummaryText">
+                <!-- Summary streamed here -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Workspace 3: Web Toolkits -->
+      <div class="workspace-view" id="toolsWorkspace" style="display: none;">
+        <!-- Tools tab selector -->
+        <div class="tools-tabbar">
+          <button class="tool-tab-btn active" data-tool="sketchpad">
+            <span class="material-symbols-outlined">gesture</span>
+            <span>Sketchpad</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="csvEditor">
+            <span class="material-symbols-outlined">table_chart</span>
+            <span>CSV Grid</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="docWriter">
+            <span class="material-symbols-outlined">article</span>
+            <span>Doc Writer</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="codeSandbox">
+            <span class="material-symbols-outlined">terminal</span>
+            <span>Code Sandbox</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="flowchartMaker">
+            <span class="material-symbols-outlined">schema</span>
+            <span>Flowchart Maker</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="jsonConverter">
+            <span class="material-symbols-outlined">code_blocks</span>
+            <span>JSON & YAML</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="regexTester">
+            <span class="material-symbols-outlined">find_replace</span>
+            <span>Regex Tester</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="base64Converter">
+            <span class="material-symbols-outlined">lock</span>
+            <span>Base64 Tool</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="cbtJournal">
+            <span class="material-symbols-outlined">psychology</span>
+            <span>CBT Journal</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="colorPalette">
+            <span class="material-symbols-outlined">palette</span>
+            <span>Color Swatches</span>
+          </button>
+          <button class="tool-tab-btn" data-tool="diffChecker">
+            <span class="material-symbols-outlined">difference</span>
+            <span>Diff Checker</span>
+          </button>
+        </div>
+
+        <div class="tool-panels-container">
+          
+          <!-- Tool 1: AI Sketchpad -->
+          <div class="tool-panel active" id="sketchpadTool">
+            <div class="tool-layout-split">
+              <!-- Main draw area -->
+              <div class="tool-main-content">
+                <div class="tool-sidebar">
+                  <h3>Sketchpad Controls</h3>
+                  <p class="tool-description">Draw diagram sketches, math proofs, or UI mockups, and directly attach them to your AI chats.</p>
+                  
+                  <div class="form-group" style="margin-top:16px;">
+                    <label>Brush Size (<span id="brushSizeVal">5</span>px)</label>
+                    <input type="range" id="brushSize" min="1" max="30" value="5">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="brushColor">Color</label>
+                    <input type="color" id="brushColor" value="#60a5fa">
+                  </div>
+
+                  <div class="tool-button-group">
+                    <button class="btn btn-secondary active-tool-btn" id="toolDrawBtn">
+                      <span class="material-symbols-outlined font-size-18">edit</span> Draw
+                    </button>
+                    <button class="btn btn-secondary" id="toolEraseBtn">
+                      <span class="material-symbols-outlined font-size-18">ink_eraser</span> Erase
+                    </button>
+                  </div>
+
+                  <button class="btn btn-danger" id="toolClearCanvasBtn" style="width:100%; margin-top:20px;">
+                    <span class="material-symbols-outlined">delete_sweep</span> Clear Sketch
+                  </button>
+
+                  <button class="btn btn-primary" id="toolAttachCanvasBtn" style="width:100%; margin-top:10px; background:var(--color-accent); border-color:var(--color-accent);">
+                    <span class="material-symbols-outlined">add_to_photos</span> Attach to Prompt
+                  </button>
+                </div>
+
+                <div class="canvas-viewport">
+                  <canvas id="sketchCanvas" width="640" height="420"></canvas>
+                </div>
+              </div>
+
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">psychology</span>
+                  <span>Canvas Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="sketchpadAiLog">
+                  <div class="ai-instruction-tip">Draw something on the canvas and ask the AI. Your sketch is analyzed automatically by Vision models.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="sketchpadAiInput" placeholder="Ask Canvas Assistant..."></textarea>
+                  <button class="send-btn" id="sketchpadAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 2: CSV Grid Editor -->
+          <div class="tool-panel" id="csvEditorTool">
+            <div class="tool-layout-split">
+              <!-- Main table grid -->
+              <div class="tool-main-content vertical">
+                <div class="tool-toolbar">
+                  <button class="btn btn-secondary btn-sm" id="csvAddRowBtn">
+                    <span class="material-symbols-outlined font-size-18">expand_more</span> Add Row
+                  </button>
+                  <button class="btn btn-secondary btn-sm" id="csvAddColBtn">
+                    <span class="material-symbols-outlined font-size-18">chevron_right</span> Add Column
+                  </button>
+                  <button class="btn btn-secondary btn-sm text-danger" id="csvDelRowBtn">
+                    <span class="material-symbols-outlined font-size-18">keyboard_double_arrow_up</span> Delete Row
+                  </button>
+                  <button class="btn btn-secondary btn-sm text-danger" id="csvDelColBtn">
+                    <span class="material-symbols-outlined font-size-18">keyboard_double_arrow_left</span> Delete Col
+                  </button>
+                  <button class="btn btn-secondary btn-sm" id="csvClearBtn">
+                    <span class="material-symbols-outlined font-size-18">delete</span> Clear grid
+                  </button>
+                </div>
+                
+                <div class="grid-sheet-viewport">
+                  <table id="csvGridTable">
+                    <!-- Dynamically compiled by app.js -->
+                  </table>
+                </div>
+
+                <div class="tool-footer-actions">
+                  <button class="btn btn-secondary" id="csvExportBtn">
+                    <span class="material-symbols-outlined font-size-18">download</span> Export to CSV
+                  </button>
+                  <button class="btn btn-secondary" id="csvExportPngBtn">
+                    <span class="material-symbols-outlined font-size-18">image</span> Export PNG
+                  </button>
+                  <button class="btn btn-primary" id="csvInjectBtn">
+                    <span class="material-symbols-outlined font-size-18">input</span> Insert Markdown Table into Prompt
+                  </button>
+                </div>
+              </div>
+
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">analytics</span>
+                  <span>Data Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="csvAiLog">
+                  <div class="ai-instruction-tip">Fill table data and ask the AI. The spreadsheet grid is automatically injected as context.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="csvAiInput" placeholder="Ask Data Assistant..."></textarea>
+                  <button class="send-btn" id="csvAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 3: Document Writer -->
+          <div class="tool-panel" id="docWriterTool">
+            <div class="tool-layout-split">
+              <!-- Main document editor -->
+              <div class="tool-main-content">
+                <div class="tool-sidebar">
+                  <h3>Document Crafter</h3>
+                  <p class="tool-description">Create reports, summaries, or structured letters. You can copy answers directly from your chats into this sheet.</p>
+                  
+                  <div class="form-group" style="margin-top:16px;">
+                    <label for="docTitle">Document Title</label>
+                    <input type="text" id="docTitle" value="Untitled Document">
+                  </div>
+
+                  <button class="btn btn-secondary" id="docCopyBtn" style="width:100%; margin-top:20px;">
+                    <span class="material-symbols-outlined">content_copy</span> Copy to Clipboard
+                  </button>
+                  
+                  <button class="btn btn-secondary" id="docDownloadBtn" style="width:100%; margin-top:10px;">
+                    <span class="material-symbols-outlined">download</span> Download TXT
+                  </button>
+
+                  <button class="btn btn-secondary" id="docExportPngBtn" style="width:100%; margin-top:10px;">
+                    <span class="material-symbols-outlined">image</span> Export PNG Image
+                  </button>
+
+                  <button class="btn btn-primary" id="docPrintBtn" style="width:100%; margin-top:10px;">
+                    <span class="material-symbols-outlined">picture_as_pdf</span> Print / Export PDF
+                  </button>
+                </div>
+
+                <div class="doc-sheet-viewport">
+                  <div class="doc-toolbar">
+                    <button class="doc-format-btn" data-tag="b" title="Bold"><strong>B</strong></button>
+                    <button class="doc-format-btn" data-tag="i" title="Italic"><em>I</em></button>
+                    <button class="doc-format-btn" data-tag="code" title="Code"><code>&lt;/&gt;</code></button>
+                    <button class="doc-format-btn" data-tag="h1" title="Header 1">H1</button>
+                    <button class="doc-format-btn" data-tag="h2" title="Header 2">H2</button>
+                    <button class="doc-format-btn" data-tag="ul" title="Bullet List">List</button>
+                    
+                    <div style="flex: 1;"></div>
+                    <button class="doc-format-btn" id="docToggleEditBtn" style="font-weight: bold; background: rgba(255,255,255,0.06); padding: 4px 8px; border-radius: 4px;" title="Switch to edit sheet">Edit Mode</button>
+                    <button class="doc-format-btn" id="docTogglePreviewBtn" style="background: rgba(255,255,255,0.06); padding: 4px 8px; border-radius: 4px;" title="Switch to rich page preview">Preview Mode</button>
+                  </div>
+                  
+                  <div class="doc-paper-wrapper" style="flex: 1; overflow-y: auto; padding: 20px; display: flex; justify-content: center; background: #0f172a;">
+                    <!-- Document rich text area -->
+                    <textarea class="doc-paper" id="docContent" placeholder="Start typing your document..."></textarea>
+                    <!-- Rich Text print preview layout -->
+                    <div class="doc-preview" id="docPreview" style="display: none; width: 100%; max-width: 800px; min-height: 100%; background: #ffffff; color: #1e293b; padding: 40px 50px; border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); text-align: left; overflow-y: auto;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">edit_note</span>
+                  <span>Document Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="docAiLog">
+                  <div class="ai-instruction-tip">Ask AI to write sections or fix grammar. Click "Apply to Doc" on AI bubbles to copy replies into the document.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="docAiInput" placeholder="Ask Document Assistant..."></textarea>
+                  <button class="send-btn" id="docAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 4: Code Sandbox -->
+          <div class="tool-panel" id="codeSandboxTool">
+            <div class="tool-layout-split">
+              <!-- Main Sandbox Editors -->
+              <div class="tool-main-content sandbox">
+                <div class="sandbox-editors">
+                  <div class="sandbox-tabs">
+                    <button class="sandbox-tab-active" data-lang="html">index.html</button>
+                    <button data-lang="css">style.css</button>
+                    <button data-lang="js">script.js</button>
+                  </div>
+                  
+                  <!-- Stacked textareas for code inputs -->
+                  <div class="code-input-container">
+                    <textarea class="code-textarea active" id="sandboxHtml" placeholder="&lt;!-- HTML content here --&gt;&#10;&lt;h1&gt;Hello World&lt;/h1&gt;"></textarea>
+                    <textarea class="code-textarea" id="sandboxCss" placeholder="/* CSS content here */&#10;h1 { color: #60a5fa; text-align: center; }"></textarea>
+                    <textarea class="code-textarea" id="sandboxJs" placeholder="// JS content here&#10;console.log('Running sandbox!');"></textarea>
+                  </div>
+                  
+                  <div class="sandbox-toolbar" style="position: relative; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button class="btn btn-primary btn-sm" id="sandboxRunBtn">
+                      <span class="material-symbols-outlined font-size-18">play_arrow</span> Run Sandbox
+                    </button>
+                    <button class="btn btn-secondary btn-sm" id="sandboxResetBtn">
+                      <span class="material-symbols-outlined font-size-18">restart_alt</span> Reset Code
+                    </button>
+                    
+                    <button class="btn btn-secondary btn-sm" id="sandboxExportBtn">
+                      <span class="material-symbols-outlined font-size-18">download</span> Export Project
+                    </button>
+                    
+                    <div class="export-dropdown-menu" id="sandboxExportMenu" style="display: none; position: absolute; bottom: 105%; left: 0; background: #131b2e; border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); z-index: 100; min-width: 170px; padding: 6px 0;">
+                      <a href="#" id="exportSingleHtml" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--text-primary); text-decoration: none; font-size: 12px; transition: background 0.2s;"><span class="material-symbols-outlined font-size-16">html</span> Download index.html</a>
+                      <a href="#" id="exportSingleCss" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--text-primary); text-decoration: none; font-size: 12px; transition: background 0.2s;"><span class="material-symbols-outlined font-size-16">css</span> Download style.css</a>
+                      <a href="#" id="exportSingleJs" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--text-primary); text-decoration: none; font-size: 12px; transition: background 0.2s;"><span class="material-symbols-outlined font-size-16">javascript</span> Download script.js</a>
+                      <hr style="border: none; border-top: 1px solid var(--border-color); margin: 4px 0;">
+                      <a href="#" id="sandboxExportPngBtn" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--text-primary); text-decoration: none; font-size: 12px; transition: background 0.2s;"><span class="material-symbols-outlined font-size-16">image</span> Export PNG Card</a>
+                      <a href="#" id="exportZipBtn" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--text-primary); text-decoration: none; font-size: 12px; transition: background 0.2s; font-weight: 600;"><span class="material-symbols-outlined font-size-16">folder_zip</span> Export as ZIP</a>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sandbox-preview">
+                  <div class="sandbox-preview-header">
+                    <span>PREVIEW VIEWPORT</span>
+                    <button class="icon-btn btn-sm" id="toggleSandboxTheme" title="Toggle preview background color">
+                      <span class="material-symbols-outlined">contrast</span>
+                    </button>
+                  </div>
+                  <iframe id="sandboxIframe" sandbox="allow-scripts"></iframe>
+                </div>
+              </div>
+
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">terminal</span>
+                  <span>Sandbox Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="sandboxAiLog">
+                  <div class="ai-instruction-tip">Ask AI to write components or resolve scripts. Click "Apply HTML/CSS/JS" to inject codes instantly.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="sandboxAiInput" placeholder="Ask Sandbox Assistant..."></textarea>
+                  <button class="send-btn" id="sandboxAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 5: Flowchart Maker -->
+          <div class="tool-panel" id="flowchartMakerTool">
+            <div class="tool-layout-split">
+              <!-- Main Mermaid rendering area -->
+              <div class="tool-main-content">
+                <div class="tool-sidebar">
+                  <h3>Flowchart Maker</h3>
+                  <p class="tool-description">Draw and design diagrams, flowcharts, system maps, or mindmaps using simple Mermaid text syntax.</p>
+                  
+                  <div class="form-group" style="margin-top:16px;">
+                    <label for="mermaidSource">Mermaid Diagram Source</label>
+                    <textarea id="mermaidSource" style="width:100%; height:180px; font-family:monospace; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:8px; font-size:12px; resize:vertical; outline:none;" placeholder="graph TD&#10;  A[Start] --> B(Process)"></textarea>
+                  </div>
+
+                  <button class="btn btn-primary" id="renderMermaidBtn" style="width:100%;">
+                    <span class="material-symbols-outlined">refresh</span> Render Diagram
+                  </button>
+                  <button class="btn btn-secondary" id="downloadMermaidSvgBtn" style="width:100%; margin-top:10px;">
+                    <span class="material-symbols-outlined">download</span> Export SVG
+                  </button>
+                  <button class="btn btn-secondary" id="downloadMermaidPngBtn" style="width:100%; margin-top:10px;">
+                    <span class="material-symbols-outlined">image</span> Export PNG
+                  </button>
+                </div>
+
+                <div class="mermaid-viewport" style="flex:1; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.15); border-radius:10px; border:1px solid var(--border-color); overflow:auto; padding:20px; min-height:300px; max-height: 500px;">
+                  <div id="mermaidRenderOutput" style="width:100%; text-align:center;">
+                    <span style="color:var(--text-muted);">Enter Mermaid code and click Render</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">schema</span>
+                  <span>Flowchart Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="flowchartAiLog">
+                  <div class="ai-instruction-tip">Describe a workflow, hierarchy, or software design, and the AI will auto-stream the diagram source code into the editor.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="flowchartAiInput" placeholder="Ask Flowchart Assistant..."></textarea>
+                  <button class="send-btn" id="flowchartAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 6: JSON & YAML Converter -->
+          <div class="tool-panel" id="jsonConverterTool">
+            <div class="tool-layout-split">
+              <!-- Main editor pane -->
+              <div class="tool-main-content">
+                <div class="tool-sidebar">
+                  <h3>JSON & YAML Tool</h3>
+                  <p class="tool-description">Prettify, minify, validate, or convert data objects between JSON and YAML formats.</p>
+                  
+                  <div class="tool-button-group" style="display:flex; flex-direction:column; gap:8px; margin-top:16px; width:100%;">
+                    <button class="btn btn-secondary" id="jsonPrettifyBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">format_align_left</span> Prettify JSON
+                    </button>
+                    <button class="btn btn-secondary" id="jsonMinifyBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">compress</span> Minify JSON
+                    </button>
+                    <button class="btn btn-secondary" id="jsonToYamlBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">swap_horiz</span> Convert to YAML
+                    </button>
+                    <button class="btn btn-secondary" id="yamlToJsonBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">swap_horiz</span> Convert to JSON
+                    </button>
+                  </div>
+                </div>
+
+                <div class="json-editors-container" style="flex:1; display:flex; flex-direction:column; gap:12px; height:100%; min-height:300px;">
+                  <div class="json-editor-pane" style="flex:1; display:flex; flex-direction:column;">
+                    <textarea id="jsonInputText" placeholder="Paste JSON or YAML here..." style="flex:1; width:100%; min-height:220px; font-family:monospace; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:12px; font-size:12px; outline:none; resize:none;"></textarea>
+                  </div>
+                  <div id="jsonStatusAlert" style="display:none; padding:8px 12px; border-radius:6px; font-size:12px;"></div>
+                </div>
+              </div>
+
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">code_blocks</span>
+                  <span>JSON Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="jsonAiLog">
+                  <div class="ai-instruction-tip">Ask JSON Assistant to format raw logs, validate schema structures, or translate tables into data trees.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="jsonAiInput" placeholder="Ask JSON Assistant..."></textarea>
+                  <button class="send-btn" id="jsonAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 7: Regex Tester -->
+          <div class="tool-panel" id="regexTesterTool">
+            <div class="tool-layout-split">
+              <!-- Main area -->
+              <div class="tool-main-content">
+                <div class="tool-sidebar">
+                  <h3>Regex Tester</h3>
+                  <p class="tool-description">Write, test, and debug regular expressions in real-time. View captured groups and match occurrences instantly.</p>
+                  
+                  <div class="form-group" style="margin-top:16px;">
+                    <label for="regexPattern">Regex Pattern</label>
+                    <input type="text" id="regexPattern" style="width:100%; font-family:monospace; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:10px; font-size:13px; outline:none;" placeholder="[a-zA-Z0-9]+">
+                  </div>
+                  
+                  <div class="form-group">
+                    <label>Flags</label>
+                    <div style="display:flex; gap:12px; margin-top:4px;">
+                      <label class="checkbox-label" style="font-size:12px;"><input type="checkbox" id="regexFlagG" checked><span class="custom-checkbox"></span> Global (g)</label>
+                      <label class="checkbox-label" style="font-size:12px;"><input type="checkbox" id="regexFlagI" checked><span class="custom-checkbox"></span> Insensitive (i)</label>
+                      <label class="checkbox-label" style="font-size:12px;"><input type="checkbox" id="regexFlagM"><span class="custom-checkbox"></span> Multiline (m)</label>
+                    </div>
+                  </div>
+                  
+                  <div class="tool-button-group" style="display:flex; flex-direction:column; gap:8px; margin-top:16px; width:100%;">
+                    <button class="btn btn-primary" id="runRegexBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">find_in_page</span> Test Expression
+                    </button>
+                    <button class="btn btn-secondary" id="exportRegexMatchesBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">download</span> Export Matches (JSON)
+                    </button>
+                    <button class="btn btn-secondary" id="exportRegexCodeBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">code</span> Export JS Code
+                    </button>
+                  </div>
+                </div>
+                
+                <div class="regex-editors-container" style="flex:1; display:flex; flex-direction:column; gap:12px; height:100%; min-height:300px;">
+                  <div style="flex:1; display:flex; flex-direction:column;">
+                    <label style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:4px;">Test Subject String</label>
+                    <textarea id="regexSubjectText" placeholder="Enter target text to test matches against..." style="flex:1; width:100%; min-height:100px; font-family:monospace; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:12px; font-size:12px; outline:none; resize:none;"></textarea>
+                  </div>
+                  <div style="flex:1; display:flex; flex-direction:column;">
+                    <label style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:4px;">Result Matches &amp; Capture Groups</label>
+                    <div id="regexMatchOutput" style="flex:1; width:100%; min-height:120px; font-family:monospace; background:rgba(0,0,0,0.15); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:12px; font-size:12px; overflow-y:auto; line-height:1.6; text-align:left;">
+                      <span style="color:var(--text-muted);">Matches will appear here...</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">find_replace</span>
+                  <span>Regex Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="regexAiLog">
+                  <div class="ai-instruction-tip">Ask Regex Assistant to build complex validation patterns (e.g. nested XML, email, IP subnets) or format captured groups.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="regexAiInput" placeholder="Ask Regex Assistant..."></textarea>
+                  <button class="send-btn" id="regexAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 8: Base64 & DataURI -->
+          <div class="tool-panel" id="base64Tool">
+            <div class="tool-layout-split">
+              <!-- Main area -->
+              <div class="tool-main-content">
+                <div class="tool-sidebar">
+                  <h3>Base64 Converter</h3>
+                  <p class="tool-description">Encode text or images to Base64 DataURIs, or decode Base64 hashes back into files or text offline.</p>
+                  
+                  <div class="form-group" style="margin-top:16px;">
+                    <label>Upload File (For Encoding)</label>
+                    <input type="file" id="base64FileInput" style="display:none;">
+                    <button class="btn btn-secondary" onclick="document.getElementById('base64FileInput').click();" style="width:100%; margin-top:4px;">
+                      <span class="material-symbols-outlined font-size-18">upload_file</span> Choose File
+                    </button>
+                    <p class="field-helper" id="base64FileStatus" style="margin-top:4px; font-size:11px; color:var(--text-muted);">No file chosen</p>
+                  </div>
+                  
+                  <div class="tool-button-group" style="display:flex; flex-direction:column; gap:8px; margin-top:16px; width:100%;">
+                    <button class="btn btn-primary" id="base64EncodeTextBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">lock</span> Encode Raw Text
+                    </button>
+                    <button class="btn btn-primary" id="base64DecodeTextBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">lock_open</span> Decode to Text
+                    </button>
+                    <button class="btn btn-secondary" id="base64DownloadFileBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">download</span> Download Decoded File
+                    </button>
+                    <button class="btn btn-secondary" id="base64CopyUriBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">content_copy</span> Copy as DataURI
+                    </button>
+                  </div>
+                </div>
+                
+                <div class="base64-editors-container" style="flex:1; display:flex; flex-direction:column; gap:12px; height:100%; min-height:300px;">
+                  <div style="flex:1; display:flex; flex-direction:column;">
+                    <label style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:4px;">Editor Area (Text / Base64 Output)</label>
+                    <textarea id="base64Textarea" placeholder="Enter text to encode, or paste base64 code here to decode..." style="flex:1; width:100%; min-height:220px; font-family:monospace; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:12px; font-size:12px; outline:none; resize:none;"></textarea>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">data_object</span>
+                  <span>Base64 Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="base64AiLog">
+                  <div class="ai-instruction-tip">Ask Base64 Assistant to package assets inside CSS templates, write base64 file payloads, or analyze binary headers.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="base64AiInput" placeholder="Ask Base64 Assistant..."></textarea>
+                  <button class="send-btn" id="base64AiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+          </div>
+        </div>
+      </div>
+
+          <!-- Tool 9: CBT Reflection Journal -->
+          <div class="tool-panel" id="cbtJournalTool">
+            <div class="tool-layout-split">
+              <!-- Main area -->
+              <div class="tool-main-content">
+                <div class="tool-sidebar">
+                  <h3>CBT Journal</h3>
+                  <p class="tool-description">Log situations, identify cognitive distortions, and write balanced reframed thoughts offline.</p>
+                  
+                  <div class="form-group" style="margin-top:16px;">
+                    <label>Mood Level (1-10)</label>
+                    <input type="range" id="cbtMoodSlider" min="1" max="10" value="5" style="width:100%;">
+                    <p class="field-helper" style="text-align:right; font-weight:bold; color:var(--color-primary); font-size:11px;">Current: <span id="cbtMoodValue">5</span>/10</p>
+                  </div>
+                  
+                  <div class="form-group" style="margin-top:12px;">
+                    <label>Cognitive Distortions</label>
+                    <div style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); padding:8px; border-radius:6px; font-size:12px;">
+                      <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="distortion-cb" value="All-or-Nothing Thinking"> All-or-Nothing</label>
+                      <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="distortion-cb" value="Catastrophizing"> Catastrophizing</label>
+                      <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="distortion-cb" value="Emotional Reasoning"> Emotional Reasoning</label>
+                      <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="distortion-cb" value="Mind Reading"> Mind Reading</label>
+                      <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="distortion-cb" value="Overgeneralization"> Overgeneralization</label>
+                      <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="distortion-cb" value="Should Statements"> "Should" Statements</label>
+                    </div>
+                  </div>
+
+                  <div class="tool-button-group" style="display:flex; flex-direction:column; gap:8px; margin-top:16px; width:100%;">
+                    <button class="btn btn-primary" id="cbtAddLogBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">add_circle</span> Add Journal Entry
+                    </button>
+                    <button class="btn btn-secondary" id="cbtExportJsonBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">download</span> Download logs (.json)
+                    </button>
+                    <button class="btn btn-secondary" id="cbtExportPngBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">image</span> Export PNG Snapshot
+                    </button>
+                    <button class="btn btn-secondary text-danger" id="cbtClearBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">delete</span> Reset Logs
+                    </button>
+                  </div>
+                </div>
+                
+                <div class="cbt-editors-container" style="flex:1; display:flex; flex-direction:column; gap:12px; height:100%; overflow-y:auto; padding-right:4px;">
+                  <div style="display:flex; gap:10px;">
+                    <div style="flex:1; display:flex; flex-direction:column;">
+                      <label style="font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Automatic Thought / Situation</label>
+                      <textarea id="cbtSituationText" placeholder="What happened and what are you telling yourself?..." style="width:100%; height:90px; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:10px; font-size:12px; outline:none; resize:none;"></textarea>
+                    </div>
+                    <div style="flex:1; display:flex; flex-direction:column;">
+                      <label style="font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Rational / Reframed Thought</label>
+                      <textarea id="cbtReframedText" placeholder="Challenge the distortion. What is a more balanced view?..." style="width:100%; height:90px; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:10px; font-size:12px; outline:none; resize:none;"></textarea>
+                    </div>
+                  </div>
+                  
+                  <div style="flex:1; display:flex; flex-direction:column;">
+                    <label style="font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">CBT Thought Records Log</label>
+                    <div class="cbt-log-table-wrapper" style="flex:1; background:rgba(0,0,0,0.2); border:1px solid var(--border-color); border-radius:6px; overflow-y:auto; min-height:180px;">
+                      <table id="cbtLogTable" style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
+                        <thead>
+                          <tr style="background:rgba(255,255,255,0.03); border-bottom:1px solid var(--border-color);">
+                            <th style="padding:10px; width:70px;">Mood</th>
+                            <th style="padding:10px; width:130px;">Distortions</th>
+                            <th style="padding:10px;">Automatic Thought</th>
+                            <th style="padding:10px;">Reframed Thought</th>
+                            <th style="padding:10px; width:45px;">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody id="cbtLogBody">
+                          <!-- Filled dynamically -->
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">psychology</span>
+                  <span>Therapy Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="cbtAiLog">
+                  <div class="ai-instruction-tip">Ask Therapy Assistant to evaluate thought records, identify distortions, or suggest balanced perspectives.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="cbtAiInput" placeholder="Ask Therapy Assistant..."></textarea>
+                  <button class="send-btn" id="cbtAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 10: Color Palette & CSS Swatches -->
+          <div class="tool-panel" id="colorPaletteTool">
+            <div class="tool-layout-split">
+              <!-- Main area -->
+              <div class="tool-main-content">
+                <div class="tool-sidebar">
+                  <h3>Color Swatches</h3>
+                  <p class="tool-description">Build HSL & Hex color systems, compute WCAG contrast accessibility, and export CSS variables offline.</p>
+                  
+                  <div class="form-group" style="margin-top:16px;">
+                    <label for="colorBaseInput">Base Brand Color</label>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                      <input type="color" id="colorBaseInput" value="#6366f1" style="width:45px; height:36px; border-radius:6px; border:none; background:transparent; cursor:pointer;">
+                      <input type="text" id="colorHexText" value="#6366f1" style="flex:1; height:36px; background:rgba(0,0,0,0.2); border:1px solid var(--border-color); color:#fff; border-radius:6px; padding:0 8px; font-size:13px; font-family:monospace; outline:none;">
+                    </div>
+                  </div>
+
+                  <div class="tool-button-group" style="display:flex; flex-direction:column; gap:8px; margin-top:20px; width:100%;">
+                    <button class="btn btn-primary" id="colorGenerateBtn" style="width:100%;">
+                      <span class="material-symbols-outlined">refresh</span> Generate Shades
+                    </button>
+                    <button class="btn btn-secondary" id="colorExportCssBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">css</span> Export CSS Variables
+                    </button>
+                    <button class="btn btn-secondary" id="colorExportTailwindBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">javascript</span> Export Tailwind Config
+                    </button>
+                    <button class="btn btn-secondary" id="colorExportPngBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">image</span> Export Swatch Card
+                    </button>
+                  </div>
+                </div>
+                
+                <div class="color-swatches-container" style="flex:1; display:flex; flex-direction:column; gap:16px; height:100%; overflow-y:auto; padding-right:4px;">
+                  <div style="display:flex; flex-direction:column;">
+                    <label style="font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">Generated Monochromatic Swatches (50 - 900)</label>
+                    <div id="swatchScaleRow" style="display:flex; height:60px; border-radius:8px; overflow:hidden; border:1px solid var(--border-color);">
+                      <!-- Shades generated in JS -->
+                    </div>
+                  </div>
+                  
+                  <div style="display:flex; gap:12px; flex:1; min-height:180px;">
+                    <!-- Accessibility Contrast Analyst -->
+                    <div style="flex:1; background:rgba(0,0,0,0.2); border:1px solid var(--border-color); padding:12px; border-radius:8px; display:flex; flex-direction:column;">
+                      <h4 style="margin:0 0 10px 0; font-size:12px; text-transform:uppercase; letter-spacing:0.5px; color:#fff;">WCAG Contrast Analyst</h4>
+                      <div style="display:flex; flex-direction:column; gap:8px; flex:1; justify-content:center;">
+                        <div style="display:flex; justify-content:space-between; font-size:13px;">
+                          <span>Contrast Ratio:</span>
+                          <strong id="contrastRatioValue" style="color:var(--color-primary);">4.5 : 1</strong>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:12px;">
+                          <span>Normal Text (AA / AAA):</span>
+                          <span id="contrastNormalStatus" style="font-weight:bold; color:#10b981;">PASS / PASS</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:12px;">
+                          <span>Large Text (AA / AAA):</span>
+                          <span id="contrastLargeStatus" style="font-weight:bold; color:#10b981;">PASS / PASS</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Color Swatches Interactive Previewer -->
+                    <div id="colorDemoCard" style="flex:1.2; background:#6366f1; color:#ffffff; padding:20px; border-radius:8px; border:1px solid var(--border-color); display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 6px 15px rgba(0,0,0,0.25);">
+                      <div>
+                        <h4 id="demoCardTitle" style="margin:0 0 6px 0; font-family:'Outfit', sans-serif; font-size:18px; font-weight:700;">Design Swatch Preview</h4>
+                        <p id="demoCardText" style="font-size:12px; opacity:0.9; margin:0; line-height:1.4;">Testing accessibility contrast readability of white text on the generated brand base color.</p>
+                      </div>
+                      <button style="border:none; cursor:pointer; background:#ffffff; color:#6366f1; padding:6px 12px; font-size:11px; font-weight:bold; border-radius:4px; align-self:flex-start; margin-top:10px;">Primary Button</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">palette</span>
+                  <span>Design Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="colorAiLog">
+                  <div class="ai-instruction-tip">Ask Design Assistant to build cohesive theme palettes, suggest matching primary/secondary pairs, or audit CSS variables.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="colorAiInput" placeholder="Ask Design Assistant..."></textarea>
+                  <button class="send-btn" id="colorAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 11: Diff Checker -->
+          <div class="tool-panel" id="diffCheckerTool">
+            <div class="tool-layout-split">
+              <!-- Main area -->
+              <div class="tool-main-content">
+                <div class="tool-sidebar">
+                  <h3>Diff Checker</h3>
+                  <p class="tool-description">Compare two text files or code drafts to identify additions and deletions line-by-line offline.</p>
+                  
+                  <div class="form-group" style="margin-top:16px;">
+                    <label for="diffLayoutSelect">Layout Display</label>
+                    <select id="diffLayoutSelect" style="width:100%; height:36px; background:rgba(0,0,0,0.2); border:1px solid var(--border-color); color:#fff; border-radius:6px; outline:none; padding:0 8px; font-size:12px;">
+                      <option value="split">Side-by-Side Split</option>
+                      <option value="inline">Inline Unified</option>
+                    </select>
+                  </div>
+
+                  <div class="tool-button-group" style="display:flex; flex-direction:column; gap:8px; margin-top:20px; width:100%;">
+                    <button class="btn btn-primary" id="diffCompareBtn" style="width:100%;">
+                      <span class="material-symbols-outlined">difference</span> Run Comparison
+                    </button>
+                    <button class="btn btn-secondary" id="diffExportHtmlBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">download</span> Export HTML Report
+                    </button>
+                    <button class="btn btn-secondary" id="diffExportPngBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">image</span> Export PNG Snapshot
+                    </button>
+                    <button class="btn btn-secondary text-danger" id="diffClearBtn" style="justify-content:flex-start; width:100%;">
+                      <span class="material-symbols-outlined font-size-18">delete_sweep</span> Clear Drafts
+                    </button>
+                  </div>
+                </div>
+                
+                <div class="diff-editors-container" style="flex:1; display:flex; flex-direction:column; gap:12px; height:100%; min-height:300px; overflow-y:auto; padding-right:4px;">
+                  <!-- Dual inputs -->
+                  <div id="diffTextInputs" style="display:flex; gap:10px; height:140px;">
+                    <div style="flex:1; display:flex; flex-direction:column;">
+                      <label style="font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Original Text (Draft A)</label>
+                      <textarea id="diffTextA" placeholder="Enter original draft or code..." style="flex:1; width:100%; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:10px; font-size:12px; outline:none; resize:none; font-family:monospace;"></textarea>
+                    </div>
+                    <div style="flex:1; display:flex; flex-direction:column;">
+                      <label style="font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Modified Text (Draft B)</label>
+                      <textarea id="diffTextB" placeholder="Enter modified draft or code..." style="flex:1; width:100%; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:6px; padding:10px; font-size:12px; outline:none; resize:none; font-family:monospace;"></textarea>
+                    </div>
+                  </div>
+                  
+                  <!-- Render output -->
+                  <div style="flex:1; display:flex; flex-direction:column;">
+                    <label style="font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Comparison Output</label>
+                    <div id="diffOutputPane" style="flex:1; background:rgba(0,0,0,0.3); border:1px solid var(--border-color); border-radius:6px; padding:12px; font-family:monospace; font-size:12px; overflow-y:auto; min-height:160px; white-space:pre-wrap; line-height:1.5;">
+                      <span style="color:var(--text-muted);">Click 'Run Comparison' to display lines diff...</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- AI Sidebar -->
+              <div class="tool-ai-companion">
+                <div class="tool-ai-header">
+                  <span class="material-symbols-outlined">merge</span>
+                  <span>Merge Assistant</span>
+                </div>
+                <div class="tool-ai-log" id="diffAiLog">
+                  <div class="ai-instruction-tip">Ask Merge Assistant to resolve merge conflicts, audit text diff highlights, write changelogs, or consolidate drafts.</div>
+                </div>
+                <div class="tool-ai-input-area">
+                  <textarea id="diffAiInput" placeholder="Ask Merge Assistant..."></textarea>
+                  <button class="send-btn" id="diffAiSendBtn">
+                    <span class="material-symbols-outlined">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Workspace 4: About Creator -->
+      <div class="workspace-view" id="aboutWorkspace" style="display: none; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; height: 100%;">
+        <div class="about-creator-card" style="max-width: 500px; width: 100%; padding: 30px; background: #151b26; border: 1px solid var(--border-color); border-radius: 12px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.5);">
+          <img src="about-me.jpg" alt="Wael Sayed" style="width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 3px solid #8b5cf6; margin-bottom: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+          <h2 style="font-size: 22px; font-weight: 700; color: #ffffff; margin-bottom: 4px; font-family: 'Outfit', sans-serif;">Wael Sayed</h2>
+          <h4 style="font-size: 13px; font-weight: 500; color: #8b5cf6; margin-bottom: 16px; letter-spacing: 0.5px; text-transform: uppercase;">Project Architect & Software Engineer</h4>
+          
+          <p style="font-size: 13px; color: #94a3b8; line-height: 1.7; margin-bottom: 24px; text-align: justify; max-width: 440px; margin-left: auto; margin-right: auto;">
+            Hello! I'm Wael, a passionate software engineer and creator of premium, offline-first applications. I specialize in designing robust user interfaces with advanced styling, client-side data compilation, and customized AI partner integrations.
+          </p>
+          
+          <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+            <a href="https://linkedin.com" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration: none; display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-size: 12px; color: #ffffff; background: #232b3c;"><span class="material-symbols-outlined font-size-16">business_center</span> LinkedIn</a>
+            <a href="https://github.com" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration: none; display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-size: 12px; color: #ffffff; background: #232b3c;"><span class="material-symbols-outlined font-size-16">code</span> GitHub</a>
+            <a href="mailto:contact@example.com" class="btn btn-primary btn-sm" style="text-decoration: none; display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-size: 12px; color: #ffffff;"><span class="material-symbols-outlined font-size-16">mail</span> Email</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="close-btn" id="closeSettingsBtn">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      
+      <!-- Tab Navigation -->
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-tab="generalTab">General</button>
+        <button class="tab-btn" data-tab="modelTab">Model Configuration</button>
+        <button class="tab-btn" data-tab="statsTab">Usage Stats</button>
+        <button class="tab-btn" data-tab="dataTab">Backup &amp; Reset</button>
+      </div>
+
+      <!-- Tab Content Panels -->
+      <div class="modal-body">
+        
+        <!-- Usage Stats Tab -->
+        <div class="tab-panel" id="statsTab">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">Total Requests</span>
+              <span class="stat-value" id="statTotalRequests">0</span>
+              <span class="stat-helper" id="statSuccessRate">Success: 0%</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Tokens Consumed</span>
+              <span class="stat-value" id="statTotalTokens">0</span>
+              <span class="stat-helper" id="statTokenRatio">P: 0 / C: 0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Average Latency</span>
+              <span class="stat-value" id="statAvgLatency">0ms</span>
+              <span class="stat-helper">Response Speed</span>
+            </div>
+          </div>
+          
+          <h3 style="margin-top:20px; font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:8px;">Request History Log</h3>
+          <div class="stats-table-wrapper">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Model</th>
+                  <th>Status</th>
+                  <th>Tokens</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="statsHistoryLog">
+                <!-- Injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+        <!-- General Settings Tab -->
+        <div class="tab-panel active" id="generalTab">
+          <div class="form-group">
+            <label for="userNameInput">Your Name</label>
+            <input type="text" id="userNameInput" placeholder="Ahmed">
+            <p class="field-helper">Your name is used on the greeting welcome screen and is supplied to AI agents.</p>
+          </div>
+
+          <div class="form-group">
+            <label for="apiKeyInput">Nara Router API Key</label>
+            <div class="input-with-action">
+              <input type="password" id="apiKeyInput" placeholder="sk-nry-xxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+              <button class="icon-toggle-btn" id="toggleApiKey" title="Show/Hide Key">
+                <span class="material-symbols-outlined" id="keyVisibilityIcon">visibility</span>
+              </button>
+            </div>
+            <p class="field-helper">Don't have an API key? <a href="https://router.bynara.id/register?ref=F9GWAS3B" target="_blank" style="color:var(--color-primary); text-decoration:none; font-weight:600; border-bottom:1px dashed var(--color-primary);">Get your API Key here</a>. Stored locally in your browser.</p>
+          </div>
+
+          <div class="form-group">
+            <label for="systemPromptInput">Custom System Prompt</label>
+            <textarea id="systemPromptInput" rows="4" placeholder="You are Nara Gemini, a helpful and highly intelligent AI coding assistant. Code answers must be complete."></textarea>
+            <p class="field-helper">Instructions given to the model before starting a chat.</p>
+          </div>
+        </div>
+
+        <!-- Model Config Settings Tab -->
+        <div class="tab-panel" id="modelTab">
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="modelSelect">Default Model Alias</label>
+              <select id="modelSelect">
+                <!-- Dynamically populated or uses free plan fallback -->
+                <option value="mimo-v2.5-free">mimo-v2.5-free (Included)</option>
+                <option value="mimo-v2.5-pro-free">mimo-v2.5-pro-free (Included)</option>
+                <option value="mistral-large">mistral-large (Included)</option>
+                <option value="mistral-medium-3-5">mistral-medium-3-5 (Included)</option>
+              </select>
+              <p class="field-helper" id="planDetailsHelper">Loading plans catalog...</p>
+            </div>
+            
+            <div class="form-group flex-1">
+              <label for="reasoningSelect">Reasoning Effort</label>
+              <select id="reasoningSelect">
+                <option value="default">Default</option>
+                <option value="low">Low (Fast, budget-friendly)</option>
+                <option value="medium">Medium (Balanced)</option>
+                <option value="high">High (Deep thinking, coding)</option>
+              </select>
+              <p class="field-helper">Used only by reasoning models (e.g. Kimi, DeepSeek-pro).</p>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="tempSlider">Temperature (<span id="tempValue">0.7</span>)</label>
+              <input type="range" id="tempSlider" min="0" max="1" step="0.1" value="0.7">
+              <p class="field-helper">Controls randomness: Lower is focused, higher is creative.</p>
+            </div>
+            
+            <div class="form-group flex-1">
+              <label for="maxTokensInput">Max Completion Tokens</label>
+              <input type="number" id="maxTokensInput" min="1" max="16384" value="2048">
+              <p class="field-helper">Maximum tokens allowed in the response.</p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="ttsToggle">
+              <span class="custom-checkbox"></span>
+              <span>Enable Audio Autoplay (Text-To-Speech)</span>
+            </label>
+            <p class="field-helper">If checked, Assistant answers will be read aloud automatically using speech synthesis.</p>
+          </div>
+        </div>
+
+        <!-- Data Import/Export Settings Tab -->
+        <div class="tab-panel" id="dataTab">
+          <div class="data-actions-grid">
+            <div class="data-card-btn">
+              <div class="data-card-icon"><span class="material-symbols-outlined">file_download</span></div>
+              <div class="data-card-text">
+                <h3>Export Database</h3>
+                <p>Download a backup JSON of all chats, threads, and configurations.</p>
+              </div>
+              <button class="btn btn-secondary" id="exportBtn">Export Data</button>
+            </div>
+            
+            <div class="data-card-btn">
+              <div class="data-card-icon"><span class="material-symbols-outlined">file_upload</span></div>
+              <div class="data-card-text">
+                <h3>Import Database</h3>
+                <p>Restore chat history and settings from a backup JSON file.</p>
+              </div>
+              <input type="file" id="importFile" accept=".json" style="display: none;">
+              <button class="btn btn-secondary" id="importBtn">Import File</button>
+            </div>
+          </div>
+          
+          <div class="danger-zone">
+            <h3>Danger Zone</h3>
+            <div class="danger-box">
+              <div class="danger-text">
+                <h4>Delete All Chats &amp; Settings</h4>
+                <p>Permanently wipe all threads, settings, keys, and cache. This cannot be undone.</p>
+              </div>
+              <button class="btn btn-danger" id="clearDataBtn">Reset Database</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Guide Modal -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-card max-w-600">
+      <div class="modal-header">
+        <h2>User Guide &amp; Installation Tutorial</h2>
+        <button class="close-btn" id="closeGuideBtn">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="modal-body scrollable">
+        <div class="guide-content">
+          <h3>Welcome to Nara Gemini Client!</h3>
+          <p>This is a premium, client-side Progressive Web App (PWA) built to access the models hosted on the Nara Router gateway.</p>
+          
+          <hr>
+          
+          <h3>📱 How to Install as a Native Mobile App</h3>
+          
+          <h4>For iOS (iPhone / iPad):</h4>
+          <ol>
+            <li>Open this website in <strong>Safari</strong> browser.</li>
+            <li>Tap the <strong>Share</strong> button (box with an arrow pointing up) at the bottom.</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+            <li>Give it a name and tap <strong>Add</strong>. It will appear on your homescreen as an app!</li>
+          </ol>
+
+          <h4>For Android:</h4>
+          <ol>
+            <li>Open this website in <strong>Google Chrome</strong>.</li>
+            <li>Tap the <strong>Install</strong> button in the sidebar (if visible) or click the three dots at the top right and tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+            <li>Follow the prompt to add it to your screen.</li>
+          </ol>
+
+          <hr>
+
+          <h3>⚙️ Setup Instructions</h3>
+          <ol>
+            <li>Open the <strong>Settings</strong> modal (gear icon in the sidebar).</li>
+            <li>Paste your <strong>Nara Router API Key</strong> (begins with <code>sk-nry-</code>) into the input box.</li>
+            <li>Select your preferred model. If you are on the free tier, models like <strong>mimo-v2.5-free</strong> are ready to use.</li>
+            <li>Adjust temperature or system prompts if desired. Click close to save.</li>
+          </ol>
+
+          <hr>
+
+          <h3>🎙️ Voice Dictation &amp; Text-to-Speech</h3>
+          <ul>
+            <li><strong>Voice Input:</strong> Click the microphone icon in the prompt bar, allow permission, and speak. Your voice is typed automatically.</li>
+            <li><strong>Read Response:</strong> Every message from the Assistant includes a speaker icon. Click it to read the response out loud. You can toggle "Audio Autoplay" in settings to read them automatically.</li>
+          </ul>
+
+          <hr>
+
+          <h3>💾 Data Privacy, Backups &amp; Warnings</h3>
+          <ul>
+            <li><strong>Local Storage:</strong> All API keys and chat histories are stored exclusively in your browser's local sandbox (local storage). They are not uploaded by the client.</li>
+            <li><strong>⚠️ API Data Warning:</strong> Conversational logs, documents, and sketches are transmitted to the Nara Router API gateway and upstream model providers to generate completions. These cloud systems may log, inspect, review, or share your prompt data to fulfill the API services. Never input credentials, keys, or sensitive personal identifiers.</li>
+            <li><strong>Import/Export:</strong> You can backup your chat history or move it between devices using the <strong>Backup &amp; Reset</strong> tab in Settings.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Marked Markdown Parser -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  
+  <!-- PrismJS Syntax Highlighter -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+
+  <!-- Toast Notifications Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Core App Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
